@@ -1,0 +1,61 @@
+// Prisma schema for Job Application Agent
+// Single-user local use - no auth
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Profile {
+  id          String   @id @default(cuid())
+  fullName    String
+  email       String
+  phone       String?
+  address     String?
+  customFields Json?
+  updatedAt   DateTime @updatedAt
+  resumes     Resume[]
+  userAnswers UserAnswer[]
+  applications Application[]
+}
+
+model Resume {
+  id         String   @id @default(cuid())
+  profileId  String
+  profile    Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  filePath   String
+  fileName   String
+  mimeType   String
+  isPrimary  Boolean  @default(false)
+  parsedData Json?
+  uploadedAt DateTime @default(now())
+}
+
+model UserAnswer {
+  id           String   @id @default(cuid())
+  profileId    String
+  profile      Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  questionKey  String
+  questionText String
+  answer       String
+  answeredAt   DateTime @default(now())
+
+  @@unique([profileId, questionKey])
+}
+
+model Application {
+  id              String    @id @default(cuid())
+  profileId       String
+  profile         Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  url             String
+  status          String    // filling | ready_for_review | submitted
+  companyName     String?
+  jobTitle        String?
+  formSnapshot    Json?
+  pendingQuestion Json?     // { questionKey, questionText } when agent is waiting for user answer
+  createdAt       DateTime  @default(now())
+  submittedAt     DateTime?
+}
